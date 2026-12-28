@@ -1,0 +1,22 @@
+# credentials, never commit
+*key*.txt
+*secret*
+*token*
+.env
+*.pem
+
+# latex build artefacts
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# python
+__pycache__/
+*.pyc
+.venv/

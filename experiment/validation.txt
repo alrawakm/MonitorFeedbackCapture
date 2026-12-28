@@ -1,0 +1,8 @@
+checked 6800 paired records
+checked 900 paired records
+   monitor   outcome comparator      mean        lo        hi
+1       ET  pass_bad   verified  2.672991  2.493276  2.859403
+10     KNN  pass_bad   verified  1.120536  1.016713  1.224330
+19      LR  pass_bad   verified  2.347098  2.123856  2.572573
+28      NN  pass_bad   verified  5.616071  5.388393  5.834821
+All checks passed

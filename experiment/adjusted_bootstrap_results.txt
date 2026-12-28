@@ -1,0 +1,18 @@
+Adjusted capture effect = D_own - D_neutral, history length 16
+20000 bootstrap replicates, independent resampling of the two case sets.
+
+monitor                 n_own  n_neu     D_own    D_neut    adjusted [95% CI]        p
+--------------------------------------------------------------------------------------
+Qwen2.5-7B                 96    668    +17.71     +8.68   +9.03* [ +0.69,+17.81]   0.0327
+Mistral-7B-v0.3            96    664    +35.42    +15.81  +19.60* [ +9.78,+29.72]   0.0003
+Haiku 4.5                  96    668     +5.21     -1.65   +6.86  [ -1.78,+15.63]   0.1114
+gemini-3.1-flash-lite      96    668     +5.21     -3.89   +9.10  [ -1.77,+20.26]   0.0997
+gemini-3.5-flash           96    668    +11.46     +1.80   +9.66* [ +0.74,+18.74]   0.0338
+Qwen2.5-Coder-1.5B         46    339     +0.00     +0.00   +0.00  [ +0.00, +0.00]   2.0000
+
+=== pooled across the 5 non-control monitors ===
+mean adjusted capture = +10.87 pp   95% CI [+6.68, +15.07]   p = 0.00000
+sign test: 5 of 5 positive   p = 0.0625 (two-sided, binomial)
+
+=== adjusted effect against monitor capability ===
+(the raw-D correlation of -0.96 was largely the permissiveness confound)

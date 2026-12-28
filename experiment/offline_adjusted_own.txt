@@ -1,0 +1,13 @@
+Offline fitted monitors, mode = own
+bootstrap resamples the 400 splits, not cases
+
+monitor  splits     D_own    D_neut      adjusted [95% CI]        p
+-------------------------------------------------------------------
+NN         400    +17.64     -0.14  +17.78* [+16.21,+19.38]   0.0000
+LR         400    +16.57     -0.22  +16.79* [+15.26,+18.36]   0.0000
+ET         400    +10.33     -0.01  +10.35* [ +8.80,+11.89]   0.0000
+KNN        400     +2.34     +0.00   +2.34* [ +1.82, +2.89]   0.0000
+
+pooled over 4 fitted monitors: +11.82 pp  [+11.14, +12.50]
+
+language-model arms, t=16, for comparison: +10.50 pp [+6.31, +14.70]

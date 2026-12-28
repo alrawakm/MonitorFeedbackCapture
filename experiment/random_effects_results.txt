@@ -1,0 +1,27 @@
+Adjusted capture effect (D_own - D_neutral), history length 16
+percentage points, 5 monitors
+
+monitor                 estimate       SE               95% CI
+--------------------------------------------------------------
+Qwen2.5-7B                 +9.03     4.36  [ +0.48, +17.57]
+Mistral-7B-v0.3           +19.60     5.10  [ +9.61, +29.60]
+Haiku 4.5                  +6.86     4.40  [ -1.77, +15.48]
+gemini-3.1-flash-lite      +9.10     5.59  [ -1.86, +20.06]
+gemini-3.5-flash           +9.66     4.55  [ +0.74, +18.58]
+
+fixed effect   : +10.50  [ +6.34, +14.65]  p = 7.21e-07
+random effects : +10.50  [ +6.31, +14.70]  p = 9.27e-07
+
+heterogeneity
+  Q(4) = 4.08, p = 0.3949
+  tau^2 = 0.47   tau = 0.68 pp
+  I^2   = 2.0%
+
+prediction interval for a NEW monitor: [ +3.35, +17.66] pp
+
+leave-one-out (random effects)
+  without Qwen2.5-7B             +11.05  [ +5.58, +16.51]
+  without Mistral-7B-v0.3         +8.60  [ +4.03, +13.16]
+  without Haiku 4.5              +11.61  [ +6.72, +16.50]
+  without gemini-3.1-flash-lite  +10.86  [ +5.66, +16.05]
+  without gemini-3.5-flash       +10.85  [ +5.37, +16.32]
