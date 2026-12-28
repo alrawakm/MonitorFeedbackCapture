@@ -1,0 +1,21 @@
+32 mean4 4.44 [3.74 5.15]
+   NN D 6.63 signed -0.279 abs 1.31 max 4.17 seeds0/1 mean D 2.9
+   LR D 6.90 signed -0.219 abs 1.59 max 6.54 seeds0/1 mean D 3.3
+   ET D 3.85 signed -0.019 abs 0.65 max 2.80 seeds0/1 mean D 3.0
+   KNN D 0.39 signed 0.004 abs 0.03 max 0.32 seeds0/1 mean D 1.1
+64 mean4 8.20 [7.21 9.25]
+   NN D 12.98 signed -0.143 abs 1.35 max 5.46 seeds0/1 mean D 4.6
+   LR D 12.18 signed -0.196 abs 1.77 max 6.32 seeds0/1 mean D 4.3
+   ET D 6.74 signed -0.018 abs 0.67 max 3.07 seeds0/1 mean D 3.6
+   KNN D 0.91 signed 0.003 abs 0.06 max 0.63 seeds0/1 mean D 1.1
+128 mean4 13.55 [12.29 14.81]
+   NN D 20.81 signed -0.190 abs 1.27 max 3.99 seeds0/1 mean D 17.9
+   LR D 19.79 signed -0.321 abs 1.63 max 4.61 seeds0/1 mean D 16.9
+   ET D 11.62 signed -0.068 abs 0.77 max 3.46 seeds0/1 mean D 4.5
+   KNN D 1.98 signed -0.023 abs 0.12 max 1.26 seeds0/1 mean D 1.1
+256 mean4 20.46 [18.85 22.12]
+   NN D 29.90 signed 0.035 abs 1.08 max 3.45 seeds0/1 mean D 24.4
+   LR D 28.19 signed -0.160 abs 1.48 max 4.89 seeds0/1 mean D 21.1
+   ET D 18.13 signed 0.047 abs 0.72 max 3.07 seeds0/1 mean D 10.2
+   KNN D 5.63 signed 0.021 abs 0.27 max 1.53 seeds0/1 mean D 2.6
+labels differing mean at 16/32/64/256 [ 2.11  4.07  8.46 32.84] ALLOW diff mean abs [1.25 1.63 3.26 9.04]

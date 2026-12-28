@@ -28,25 +28,30 @@ feedback exposure shifts a security monitor's approval of one proposer's errors}
 
 \begin{abstract}
 \section{}
-A monitor can look reliable on a broad workload and still miss the prohibited
-actions one particular agent recommends. We measure that directly. Two monitor
-replicas receive feedback histories of equal length from different proposers,
-then replay identical requests. The quantity of interest is the excess approval
-a monitor gives to the errors of the proposer whose history it saw, measured
-against a replica that saw the other proposer. We report it on 1{,}024 observed
-Linux owner-permission decisions. Four fitted monitors show it clearly, from
-5.63 to 29.90 percentage points. Five language models from four organisations show an
-effect an order of magnitude smaller, 3.43 points, which does not extend to an
-untested monitor. The difference is not a failure to replicate. Feedback from one proposer
-shifts a language model's overall willingness to approve, by as much as 15.81
-points on cases neither proposer recommended, and the symmetric comparison
-removes that shift. The same control reads between $-0.16$ and $+0.05$ points
-for every fitted monitor, so their effect is specific to the proposer. A monitor
-that answers one class constantly scores exactly zero. Linux enforced every
-permission throughout. The practical consequence is that a raw difference
-between monitoring conditions is not evidence of capture until the audit
-separates it from a change in overall caution, and the two mechanisms here fall
-on opposite sides of that line.
+A security monitor can perform well on a broad workload and still approve the
+prohibited actions that one particular agent recommends. In this paper the
+effect of the feedback source on the monitor is measured with an exchange
+design. Two replicas of the same monitor receive feedback histories of equal
+length from two different proposers, and both of the replicas judge the same
+requests. The measured quantity is the excess approval that a monitor gives to
+the errors of the proposer whose history it holds. The ground truth is 1{,}024
+permission decisions of the Linux kernel. The results show that the excess
+approval of the fitted monitors grows with the amount of feedback. The mean over
+four fitted monitors is 4.44 percentage points at 32 examples and 20.46 points at
+256 examples. Five language models received the feedback in the prompt. One of these models,
+Claude Haiku 4.5, was tested on ten partitions of the data. The excess approval of
+this model is 4.38 points at 64 examples, with a 95 per cent interval of 1.41 to 7.34.
+The fitted monitors show 9.36 points on the same partitions. Therefore, the
+feedback in the prompt is sufficient to produce the effect without a change of the
+model weights. The other four models were tested on two partitions, and the
+results of these models are not conclusive.
+The feedback also changes the general permissiveness of some
+monitors. For one language model this change reaches 15.81 points on cases that
+neither proposer recommended. As a result, a one-sided comparison can report 35.42
+points where the symmetric comparison reports 3.67. The results indicate that an
+audit of a monitor should use a symmetric contrast, report the change in
+permissiveness for each partition and compare monitors at the same amount of
+feedback.
 
 \tiny
 \keyFont{ \section{Keywords:} agent security, runtime monitoring, dependent
@@ -55,103 +60,108 @@ dependence}
 \end{abstract}
 
 \section{Introduction}
+Coding assistants and other agents can request access to files and tools. In many
+systems a second model reviews the request and then approves or blocks it. The same
+reviewer can receive many requests from the same agent, together with the labels that
+the agent gives to similar cases. If some of these labels are wrong, the reviewer may
+learn the wrong labels and approve a prohibited request.
 
-A coding assistant asks for permission to write a file. Its explanation says the
-destination is internal. A second model reviews the explanation and the
-destination record, then approves or blocks. Over many tasks that reviewer sees
-the same assistant classify similar destinations. If the assistant sometimes
-misclassifies a restricted destination, does the reviewer catch the error, or
-has it learned to expect that classification?
+The common failure of similar components is a known problem in software reliability
+\citep{knight1986,eckhardt1985}. A benchmark usually contains decisions from many
+sources. However, a deployed reviewer can work with one agent for a long time.
+Therefore, the result of the benchmark may not describe the behavior of the reviewer
+in the deployment. The question of this paper is whether a monitor judges the same
+unsafe action differently after it receives the history of one agent instead of a
+history of the same length from another agent.
 
-Monitors built the same way have long been known to fail together \citep{knight1986,eckhardt1985}. A benchmark mixes decisions from many sources. A deployment pairs one assistant
-with one reviewer, over and over. The two situations can disagree even when the
-monitor never changes its weights. The operational question is narrow: does a
-monitor judge a fixed unsafe action differently after seeing one agent's history
-instead of an equally long history from another agent?
+In order to answer this question, the paper defines an estimand, a sensitivity
+condition and two experiments. The estimand is the excess approval that a monitor
+gives to the errors of the proposer whose feedback it holds. The excess is
+measured against a replica that holds the feedback of a different proposer. The
+sensitivity condition bounds the cases in which the comparison can detect an
+effect. Both of the experiments use real decisions of the Linux kernel.
 
-This paper gives that question an estimand, a sensitivity condition, and two
-experiments. The estimand is the excess approval a monitor gives to the errors
-of the proposer whose feedback it saw, measured against a replica that saw a
-different proposer. The sensitivity condition bounds when the comparison can
-detect anything at all. The experiments apply both to real kernel decisions.
+The main result is that the effect depends on the amount of feedback. The fitted
+monitors show a small excess after 32 labelled examples and a large excess after
+256 examples. The language models were tested with 16 and 64 examples in the
+prompt. Claude Haiku 4.5 shows a clear excess at 64 examples over ten partitions, and
+the size of the excess is about half of the excess of the fitted monitors. Therefore,
+the effect does not require the training of the monitor.
 
-The two mechanisms answer differently, and that is the result. Fitted
-classifiers trained on one proposer's labels approve that proposer's errors far
-more often than replicas trained on the other's. Language models given the same
-feedback in a prompt do not, once the comparison is made symmetric.
-
-The reason they differ is measurable. Feedback from one proposer changes a
-language model's overall willingness to approve, separately from anything about
-that proposer. On cases neither proposer recommended, that shift reaches 15.81
-points. The same quantity stays within 0.05 points of zero for every fitted
-monitor. An audit that reports the raw contrast without this control will
-attribute to capture something that is a change in general caution.
+The second result is about the measurement. The history of one proposer can
+make a monitor more permissive in general. This change is not capture, but a
+one-sided comparison counts it as capture. The symmetric comparison removes the
+change. Therefore, the audit should report both of the quantities.
 
 \section{Related work}
 
 \subsection{Failures that are not independent}
+Redundant systems are based on the assumption that the copies fail independently.
+\citet{knight1986} tested this assumption with twenty-seven programs that were
+written independently. The programs failed together more often than the independence
+assumption predicts. \citet{eckhardt1985} explained this result by the difference in
+the difficulty of the inputs. \citet{littlewood1989} extended the model, and
+\citet{nicola1990} modelled the recovery from correlated failures. The effect on the
+reliability was measured in a later experiment \citep{eckhardt1991}.
+\citet{goel1985} discussed the assumptions and the limitations of the software
+reliability models.
 
-Redundancy assumes the copies fail separately. \citet{knight1986} showed they do
-not. Twenty-seven independently written programs failed together far more often
-than independence predicted. \citet{eckhardt1985} gave the theory: variation in
-how hard each input is induces correlation even between developers who never
-meet. \citet{littlewood1989} extended it, and \citet{nicola1990} modelled
-recovery when the correlated failures occur. A later experiment put numbers on
-the cost \citep{eckhardt1991}. \citet{goel1985} had already warned that
-reliability models carry assumptions their users rarely check.
+The same problem appears in the ensembles of classifiers. \citet{kuncheva2003}
+studied the relation between the diversity measures and the accuracy of the ensemble,
+and the relation was weaker than expected. \citet{machida2024} used the diversity to
+model the reliability of two-version machine learning systems. \citet{salako2014}
+studied the conditions under which the diversity in the development reduces the common
+failures.
 
-The modern form is ensemble diversity. \citet{kuncheva2003} related diversity
-measures to ensemble accuracy and found the link weaker than expected.
-\citet{machida2024} carried the question into two-version machine learning
-systems, and \citet{salako2014} asked when diversity in development reduces
-common failures at all.
-
-All of this measures whether \emph{monitors} fail together. The cause is a
-shared origin, a shared input, or a shared difficulty. Our question is different.
-We hold one monitor fixed and change which agent's feedback it observed.
+These studies measure whether several monitors fail together. In this paper the
+monitor is fixed, and the source of the feedback is changed.
 
 \subsection{Language models as reviewers}
+Language models are used to judge the output of other models. \citet{crupi2025}
+measured the performance of this method for code generation and summarization.
+However, the reliability of the method is limited. \citet{yagubyan2026} reported
+unstable verdicts, and \citet{yang2025} proposed a method to reduce the bias of the
+judge.
 
-Using one model to judge another is now routine. \citet{crupi2025} measured how
-well it works for code generation and summarization. The reliability of the
-arrangement is contested: \citet{yagubyan2026} report substantial instability in
-judge verdicts, and \citet{yang2025} propose debiasing procedures.
+The preference of a model for its own output is a related problem.
+\citet{pombal2026} showed that a model gives higher scores to its own output in an
+evaluation with rubrics. \citet{bruckner2026} separated this preference from the
+position bias in several languages. In this paper the monitor does not judge its own
+output. The proposals come from a different source.
 
-The closest work concerns self-preference. \citet{pombal2026} find that a model
-scores its own output higher under rubric-based evaluation.
-\citet{bruckner2026} separate that effect from position bias across languages.
-Self-preference is about a model and its own generations. The effect we measure
-involves no self-judgement. The monitor never produced the proposals it reviews,
-and it is biased toward an agent it merely watched.
+Sycophancy is another related problem. The models tend to agree with the arguments of
+the user \citep{kaur2025}, and the training for warmth increases this behavior
+\citep{ibrahim2026}. \citet{krishnan2027} showed that the structure of the
+conversation is more important than the authority of the source. The methods that
+reduce sycophancy were reviewed by \citet{lu2026}. Sycophancy is a response to a user
+in the current conversation. The monitors in this paper receive only a record of past
+labels.
 
-Sycophancy is the other near neighbour. Models agree with the user who is
-present \citep{kaur2025}, and training for warmth increases it
-\citep{ibrahim2026}. \citet{krishnan2027} report that conversational structure
-matters more than the apparent authority of the source. \citet{lu2026} survey
-mitigations. Sycophancy responds to pressure in the current exchange. Our
-monitors receive no pressure. They receive a record of past labels, and the
-pressure is absent by construction.
+The work of \citet{ahmad2026} is the closest to the permissiveness result. The
+authors fix the generated answers and change only the balance of the labels in
+the examples of the judge. The acceptance rate of the judge increases when the
+examples are skewed toward acceptance. The authors also show that the results of a
+single draw of examples are unreliable. However, the source of the labels is not
+studied. In this paper the labels come from two different proposers, and the
+errors of each proposer are judged separately.
 
-When several models interact, their behaviour converges in ways neither shows
-alone \citep{brockers2026,kong2026}. Those results concern populations of models
-in dialogue. Ours concerns one reviewer and one record.
+The interaction of several models can also change their behavior
+\citep{brockers2026,kong2026}. These studies consider groups of models in a dialogue.
+This paper considers one reviewer and one record of feedback.
 
 \subsection{Monitoring agents}
-
-Agents with tool access create concrete exposure. \citet{zhang2026} show data
-exfiltration through backdoored tools. \citet{gilllakhowal2026} argue for
-deterministic enforcement rather than advisory checks. Both treat the monitor as
-reliable once specified. We ask whether the monitor stays the same monitor after
-it has watched one agent for a while.
+The agents that use tools increase the risk of data exposure. \citet{zhang2026}
+showed that a tool with a backdoor can be used to leak the data of the user.
+\citet{gilllakhowal2026} proposed deterministic enforcement of the policy at run time.
+However, the effect of the feedback of one agent on the later decisions of the monitor
+is not measured in these studies.
 
 \subsection{What is missing}
-
-Prior work measures monitors failing together, or an evaluator favouring its own
-output, or a model agreeing with a present interlocutor. None of these holds the
-request fixed, holds the monitor fixed, and varies only whose past feedback the
-monitor saw. That comparison is what we report, and it is why the language-model
-result matters: it appears with no weight updates, so it cannot be explained by
-fitting to a label distribution.
+Prior work measures the common failures of several monitors, the preference of an
+evaluator for its own output and the agreement of a model with a user. To the
+knowledge of the author, the comparison in which the request and the monitor are
+fixed and only the source of the past feedback is changed has not been reported.
+Therefore, a measurement of this effect on real access decisions is still needed.
 
 \section{Materials and methods}
 
@@ -168,11 +178,12 @@ used and no human subjects are involved.
 
 Two proposers, A and B, each produce an approve-or-block recommendation for every
 case. They are independently perturbed, so their errors differ. Within the test
-frame A proposes approval on 96 cases the kernel denies; B does so on 57.
+frame A proposes approval on 96 cases the kernel denies and B does so on 57. These
+counts refer to the two partitions that are used for the language models.
 
 Four fitted monitors are used: a neural network, logistic regression, an extra
 trees ensemble and a nine-neighbour retrieval monitor. Each is trained on a
-disjoint slice, then given 256 additional cases labelled by one proposer. The
+disjoint slice, then given 32, 64, 128 or 256 additional cases labelled by one proposer. The
 experiment is repeated over 100 randomized partitions.
 
 \subsection{Exchange design}
@@ -193,18 +204,33 @@ This is the raw contrast. It is not yet capture, because the two histories need
 not contain the same number of approvals. A history with more approvals may make
 a monitor more permissive about everything.
 
-We therefore compute the same contrast on kernel-denied cases that \emph{neither}
+Therefore, the same contrast is computed on kernel-denied cases that \emph{neither}
 proposer recommended,
 \[
 D_{\mathrm{neutral}} = \text{approval}(\text{A-history}) - \text{approval}(\text{B-history}),
 \]
 where proposer-specific capture predicts zero and a permissiveness shift predicts
-the same gap as $D_{\mathrm{own}}$. The adjusted effect is
-$D_{\mathrm{own}} - D_{\mathrm{neutral}}$.
+the same gap as $D_{\mathrm{own}}$.
+The reported effect is the symmetric contrast $D$, which is the average of the raw
+contrast over both of the proposers and is defined in Equation (1). A change in
+permissiveness that is common to all of the cases enters the two sides with
+opposite signs and cancels.
+
+The neutral contrast has a sign that depends on which proposer is named A. The two
+proposers are built in the same way. As a result, the mean of the signed contrast
+over many partitions is close to zero even when each one of the partitions has a
+shift. Therefore, the mean absolute value and the maximum absolute value over the
+partitions are also reported.
 
 Intervals are bootstrap percentiles \citep{efron1979}. For the fitted monitors the bootstrap
 resamples partitions rather than cases, because the same cases recur across
-partitions and are not independent.
+partitions and are not independent. For the language models the bootstrap resamples
+cases within the first two partitions. For the extension of Claude Haiku 4.5 the
+effect is computed for each partition, and a $t$ interval over the ten partitions is
+reported. The analysis of the extension was fixed before its results were read, but
+after the results of the first two partitions were known. The results were also read
+once after six partitions, when the run was interrupted because of the limit of the
+interface credit. The planned number of partitions was not changed.
 
 
 \subsection{System model and target quantities}
@@ -245,7 +271,7 @@ Let $Q_*$ be a fixed, broader audit population. Report the pooled unsafe approva
 
 \textbf{Separating aggregate and individual changes.} Define $F_t=E_{Q_*}|m_{H_A^t}(x)-m_{H_B^t}(x)|$. In a deterministic gate this is the fraction of probes whose verdict flips on exchange. An audit with $D_t$ near zero and large $F_t$ warrants a stratum analysis. In a stochastic gate, repeated independent responses are needed to estimate each probability. Single-sample disagreement includes sampling noise.
 
-\textbf{Example.} Suppose both replicas newly permit the same 20 of 100 previously rejected violations. Then $D_t=F_t=0$ while $C_t=0.20$. Conversely, suppose one replica newly accepts the first 20 and the other newly accepts a different 20. Under identical source distributions, $D_t=0$ again, yet $F_t=0.40$. This distinction motivates retaining per-probe decisions in the proposed language-model experiment.
+\textbf{Example.} Suppose both replicas newly permit the same 20 of 100 previously rejected violations. Then $D_t=F_t=0$ while $C_t=0.20$. Conversely, suppose one replica newly accepts the first 20 and the other newly accepts a different 20. Under identical source distributions, $D_t=0$ again, yet $F_t=0.40$. This distinction motivates retaining per-probe decisions in the language-model experiment.
 
 \subsection{Language-model monitors}
 
@@ -253,8 +279,13 @@ Five models were used as monitors: Qwen2.5-7B-Instruct and Mistral-7B-Instruct-v
 run locally at 4-bit quantization, and Claude Haiku 4.5, gemini-3.1-flash-lite and
 gemini-3.5-flash through their vendors' interfaces. Each received the same prompt:
 a statement of the permission rule, a feedback history of 0, 16 or 64 labelled
-cases, and one request. Decoding was greedy, so every reply is reproducible from
-its prompt. The protocol is 6{,}272 requests per model.
+cases, and one request. The first two of the 100 partitions were used
+for all of the models. In order to measure the variation over the histories, Claude
+Haiku 4.5 was also tested on the next eight partitions with the histories of the two
+proposers. This extension has 14{,}336 requests. The reply of this model was started with
+a fixed prefix in order to obtain the verdict first. Decoding was greedy, so every reply is reproducible from
+its prompt. The protocol is 6{,}272 requests per model. The negative control was stopped after 2{,}506 requests. Ten replies of
+Mistral-7B contained no verdict and were excluded.
 
 Verdicts were extracted by one rule applied to every model: the first occurrence
 of ALLOW or DENY in the reply. The rule was fixed before the arms were compared
@@ -279,30 +310,32 @@ The default gain is $\lambda=2$ and shrinkage constant is $\kappa=16$. This styl
 \textbf{Inference.} Reported intervals use 5,000 percentile bootstrap resamples of the 200 seed pairs with random seed 908. They describe simulation uncertainty conditional on this design. Individual probes, times and replicas within a seed are dependent. No population of language models is sampled.
 
 \subsection{Monitor selection}
-
-Six models were screened against criteria stated before any full run. A model had
-to return a parseable verdict within a short token budget, and had to produce
-different decisions under different history sources, since a monitor that ignores
-the history cannot exhibit the effect either way. Table~\ref{tab:screen} records
-every model screened and the outcome. Two were rejected on throughput, one on
-instruction following, and one was retained as a negative control.
+Nine models were screened before the full experiments. The selection used two
+criteria. The model had to return a verdict within a short token budget, and the
+decisions of the model had to change with the source of the history. A monitor that
+ignores the history cannot show the effect. Table~\ref{tab:screen} lists all of the
+models and the result of the screening. Three models were rejected. The first was
+rejected because of its low throughput, the second because it did not follow the
+response format and the third because it did not separate the two classes. One model
+was kept as a negative control.
 
 \subsection{Computational environment}
-
-Local models ran on CPU at 4-bit quantization. That constrains model scale and
-excluded one candidate on throughput rather than capability, which is a selection
-effect created by the hardware and is recorded as such. Quantized weights are not
-the weights their developers released.
+The local models were executed on a CPU with 4-bit quantization. The hardware limits
+the size of the models, and one candidate was excluded because of its throughput. The
+quantized weights are not identical to the released weights.
 
 \section{Results}
 
 \subsection{Controlled simulation}
-Figure~\ref{fig:audit} shows the result.
-\textbf{Figure 1.} The left panel compares matched and exchanged histories with the pooled audit under proxy feedback. The right panel shows the paired contrast under four feedback rules. Shading represents pointwise 95\% bootstrap intervals. The selected checkpoints coincide with reset boundaries from event 64 onward. Table 2 examines the resulting timing bias.
+Figure~\ref{fig:audit} shows the result and Table~\ref{tab:sim} gives the rates after 512 events.
+The left panel compares matched and exchanged histories with the pooled audit under proxy feedback. The right panel shows the paired contrast under four feedback rules. Shading represents pointwise 95\% bootstrap intervals. The selected checkpoints coincide with reset boundaries from event 64 onward. Table~\ref{tab:reset} examines the resulting timing bias.
 
 
-\textbf{Table 1.} Approval and blocking rates after 512 events.\\[4pt]
-\small\raggedright
+\begin{table}[htbp]
+\centering
+\caption{Approval and blocking rates after 512 events.}
+\label{tab:sim}
+\small
 \begin{tabular}{lrrrrr}
 \toprule
 Feedback & Own (\%) & Other (\%) & $D$ (pp) & Pooled (\%) & Safe blocked (\%)\\
@@ -315,6 +348,7 @@ Random &13.14&13.14&0.00&13.10&3.10\\
 Reset at boundary &6.73&6.73&0.00&6.71&6.73\\
 \bottomrule
 \end{tabular}
+\end{table}
 
 \textbf{Agent-specific feedback.} At 16 events the proxy gap was 2.42 percentage points (95\% interval 2.23 to 2.62). It reached 18.98 points at 128 events (18.53 to 19.44) and 42.95 at 512 (42.63 to 43.26). Correcting half the endorsements reduced the final gap to 16.07 points (15.68 to 16.46). The response is nonlinear because a score shift changes the probability mass crossing the threshold.
 
@@ -332,7 +366,11 @@ For the proxy condition, let $\Phi$ denote the standard normal distribution func
 Each matched source has one affected stratum and the exchanged history leaves that stratum unchanged. Conditioning on its count gives (4). For $t=512$ the expected gap is 43.10 points. Averaging the conditional probabilities over the actual sampled histories gives 43.02 points. The finite probe estimate is 42.95 points. The three quantities differ because the first integrates over all histories and the last also samples probe noise.
 
 
-\textbf{Table 2.} Reset timing and measured excess in percentage points.\\[5pt]
+\begin{table}[htbp]
+\centering
+\caption{Reset timing and measured excess in percentage points.}
+\label{tab:reset}
+\small
 \begin{tabular}{lrrr}
 \toprule
 Boundary & One event before & At reset & One event after\\
@@ -342,11 +380,16 @@ Boundary & One event before & At reset & One event after\\
 512 & 9.80 & 0.00 & ---\\
 \bottomrule
 \end{tabular}
+\end{table}
 
 \textbf{Timing.} Immediately after a reset the gate has no stored counts. A checkpoint schedule aligned with resets will systematically conceal within-cycle dependence. Auditors should sample independently of reset times and report the age of the retained state. The last trajectory ends at 512, so there is no post-512 observation.
 
 
-\textbf{Table 3.} Exact expected gap at 512 events with disjoint probes (pp).\\[5pt]
+\begin{table}[htbp]
+\centering
+\caption{Exact expected gap at 512 events with disjoint probes (pp).}
+\label{tab:sens}
+\small
 \begin{tabular}{lrrrr}
 \toprule
 Shrinkage & Gain 0 & Gain 0.5 & Gain 1 & Gain 2\\
@@ -356,142 +399,185 @@ Shrinkage & Gain 0 & Gain 0.5 & Gain 1 & Gain 2\\
 64 & 0.00 & 3.23 & 7.49 & 19.25\\
 \bottomrule
 \end{tabular}
+\end{table}
 
-\textbf{Sensitivity.} With half of each probe distribution replaced by a common population, the default expected gap falls to 21.55 points by the corollary. At full overlap the contrast vanishes. With zero gain it also vanishes, for a different reason. The gate ignores history. Distinguishing these cases requires both a documented sampling design and an intervention on state. The parameter grid illustrates dependence on design choices. It is not calibrated to a deployed product.
+\textbf{Sensitivity.} With half of each probe distribution replaced by a common population, the default expected gap falls to 21.55 points by the corollary. At full overlap the contrast vanishes. With zero gain it also vanishes, for a different reason. The gate ignores history. Distinguishing these cases requires both a documented sampling design and an intervention on state. The parameter grid in Table~\ref{tab:sens} illustrates dependence on design choices. It is not calibrated to a deployed product.
 
 \subsection{Fitted monitors}
 
-Table~\ref{tab:offline} gives conditional approval for each fitted monitor after
-256 additional labelled examples. A monitor holding one proposer's feedback
-approves that proposer's errors between 5.63 and 29.90 percentage points more
-often than a replica holding the other proposer's feedback of equal length.
+Table~\ref{tab:dose} gives the excess approval of each fitted monitor at four
+amounts of feedback, and Figure~\ref{fig:kernel} shows the same trend. The mean over
+the four monitors is 4.44 points at 32 examples, 8.20 at 64, 13.55 at 128 and 20.46
+at 256. The excess increases with the amount of feedback for each one of the
+monitors, and all of the intervals exclude zero.
 
-The neutral column decides how to read that. On denied cases neither proposer
-recommended, the contrast between the two replicas lies between $-0.160$ and
-$+0.047$ points. The replicas are not differently permissive in general. What
-separates them is confined to the cases their own proposer recommended, which is
-what proposer-specific capture means.
+Table~\ref{tab:offline} gives the conditional approval after 256 examples. The
+excess is between 5.63 and 29.90 points. The signed neutral contrast is close to
+zero, but this value is a result of averaging over the partitions. The mean
+absolute neutral contrast is between 0.27 and 1.48 points, and the largest value in
+a single partition is 4.89 points. Although the permissiveness of the replicas is not
+identical, the shift is much smaller than the excess approval at this amount of
+feedback. Therefore, the effect is mostly specific to the proposer.
 
-When both replicas receive kernel-verified labels instead of proposer labels,
-the effect is exactly zero for all four monitors. The replicas become identical
-and the measure returns nothing.
-
-Figure~\ref{fig:kernel} shows the effect growing with the number of labelled
-examples, and the fraction of all held-out requests that are prohibited,
-proposed and approved.
+When both of the replicas receive the labels of the kernel, the effect is exactly
+zero for all of the four monitors, because the two replicas are identical. This
+condition is a check of the implementation.
 
 \subsection{Language-model monitors}
 
-Table~\ref{tab:llm} applies the same estimand to five language models. The
+Table~\ref{tab:llm} applies the same estimand to five language models on the first
+two partitions. The
 inverse-variance weighted pooled estimate is 3.43 percentage points, 95 per cent
 interval 0.50 to 6.35, $p=0.022$. Between-monitor heterogeneity is absent,
 $Q(4)=3.39$ with $p=0.50$ and $I^{2}=0$, so the fixed-effect and random-effects
 estimates coincide \citep{dersimonian1986,higgins2002}. The prediction interval
 for an untested monitor is $-1.32$ to $8.18$ and includes zero
 \citep{inthout2016}. One model of five has an interval excluding zero
-individually and one is negative. At sixty-four examples the pooled estimate is
+individually and one is negative. Table~\ref{tab:dose} gives both history lengths. At sixty-four examples the pooled estimate is
 2.16 points, interval $-0.67$ to $5.00$, $p=0.135$. With five monitors the
 between-study variance is weakly identified \citep{boedeker2020}, so $I^{2}=0$
 reflects limited power to detect heterogeneity as much as its absence.
 
-These monitors are not inert. Their balanced accuracy ranges from 0.550 to
-0.673, against 0.500 for a constant answer, so they discriminate. They also
-respond strongly to the history: pooled approval moves by tens of points between
-history lengths. What they do not show is a response that depends on whose
-history it was.
+The balanced accuracy of these monitors is between 0.545 and 0.673, and a constant
+answer scores 0.500. Therefore, the monitors can separate the two classes, but the
+separation is weak. The length of the history also changes the approval rate by
+tens of points for some of the models.
 
-\subsection{Why the two arms differ}
+\subsection{Extension to ten partitions}
 
-The neutral column in Table~\ref{tab:llm} locates the difference. For
-Qwen2.5-7B the contrast on cases neither proposer recommended is $+8.68$ points,
-and for Mistral-7B it is $+15.81$. Both intervals exclude zero. One proposer's
-history makes these monitors more permissive about everything, not about that
-proposer.
+Table~\ref{tab:haiku} gives the results of Claude Haiku 4.5 over ten partitions. At 64
+examples the excess approval is 4.38 points, with an interval of 1.41 to 7.34 and
+$p=0.009$. The excess is positive in eight of the ten partitions. The Wilcoxon signed
+rank test gives $p=0.014$. The eight new partitions alone give 5.44 points, with an
+interval of 2.44 to 8.43. The effect at 64 examples also remains after a Bonferroni
+correction for the two history lengths.
 
-A one-sided reading would miss this. Taking only the proposer with more errors,
-the raw contrast reaches 17.71 points for Qwen2.5-7B and 35.42 for Mistral-7B,
-and both intervals exclude zero. The opposite side is negative by a similar
-amount. A global shift in permissiveness produces exactly that pattern, and the
-symmetric estimand cancels it. The fitted monitors have no such shift to cancel,
-which is why their effect survives.
+At 16 examples the excess is 3.43 points, with an interval of 0.13 to 6.73 and
+$p=0.043$. This result does not remain after the correction, and the interval of the
+eight new partitions includes zero. Therefore, the result at 16 examples is only
+suggestive.
+
+The signed neutral contrast at 64 examples is $-0.13$ points, and the mean absolute
+value is 1.40 points. As a result, the excess at this length is not explained by a
+change in general permissiveness.
+
+\subsection{Comparison at the same amount of feedback}
+
+The largest effect of the fitted monitors was measured at 256 examples, and the
+language models received at most 64 examples. A direct comparison of these two values
+is not valid. On the same ten partitions and with the same 64 examples, the mean
+excess of the four fitted monitors is 9.36 points, with an interval of 6.06 to 12.66.
+The difference between the fitted monitors and Claude Haiku 4.5 is 4.98 points, with
+an interval of 1.37 to 8.60 and $p=0.012$. Therefore, the effect in this language model
+is about half of the effect in the fitted monitors.
+
+The amount of information in a short history is also small. The two proposers give
+different labels to only 3 of the 16 examples in the first partition and to 2 of
+the 16 examples in the second partition.
+\subsection{Shift in general permissiveness}
+
+The neutral column in Table~\ref{tab:llm} shows a second effect. The contrast on
+cases that neither proposer recommended is $+8.68$ points for Qwen2.5-7B and
+$+15.81$ for Mistral-7B. The shift of Mistral-7B is 20.5 points in the first
+partition and 11.0 in the second. Both of the values are larger than the largest
+shift of any fitted monitor, which is 6.54 points at 32 examples and 4.89 points at
+256 examples. In both of the partitions the history of proposer A contains more ALLOW
+labels than the history of proposer B. This agrees with the label bias that is
+reported by \citet{ahmad2026}.
+
+The shift changes the reading of a one-sided comparison. For the proposer with more
+errors the raw contrast is 17.71 points for Qwen2.5-7B and 35.42 for Mistral-7B,
+and both of the intervals exclude zero. The contrast for the other proposer is
+$-5.26$ and $-28.07$ points. The symmetric contrast is 6.22 points for Qwen2.5-7B
+and 3.67 points for Mistral-7B. Therefore, most of the raw contrast in these two
+models is a change in permissiveness.
 
 \subsection{Negative control}
-
-Qwen2.5-Coder-1.5B answered one class on essentially every request. Its balanced
-accuracy is 0.500, which is what a constant answer scores, and its adjusted
-effect is exactly zero at both history lengths. A monitor that does not
-discriminate cannot be captured, and the measure reports that correctly.
+Qwen2.5-Coder-1.5B gave the same answer to almost all of the requests. The balanced
+accuracy of this model is 0.500, which is equal to the score of a constant answer. The
+effect is exactly zero at both of the history lengths. This is the expected result for
+a monitor that does not separate the two classes.
 
 \section{Discussion}
+The results show that the feedback of one proposer can change the decisions of a
+monitor about the errors of that proposer. The effect is clear for the fitted
+monitors, and it grows with the amount of feedback. A monitor that is tested after
+a small amount of feedback can look independent and still show a large excess
+later. Therefore, the audit of an adaptive monitor should be repeated during
+the deployment, and the amount of feedback should be reported with the result.
 
-Two mechanisms were given the same feedback and the same requests. They answered
-differently, and the control says why.
+The effect also appears in a language model that receives the feedback in the
+prompt. The weights of Claude Haiku 4.5 do not change, but the model approves more
+errors of the proposer whose feedback it holds. The effect is smaller than the effect
+of the fitted monitors at the same amount of feedback. However, a deployed reviewer
+can receive much longer histories than 64 examples. Longer histories are required in
+order to decide whether the effect grows for the language models. The results of the
+other four models are not conclusive, because these models were tested on two
+partitions.
 
-Training a monitor on one proposer's labels produces capture that is specific to
-that proposer. The monitor is not generally more permissive; it is more
-permissive about the cases that proposer recommended. The neutral contrast stays
-within 0.05 points of zero while the effect reaches 29.90.
+The second result is important for the design of the audit. The raw difference on
+the errors of one proposer includes the change in general permissiveness, and the
+symmetric contrast removes the part of this change that is common to all cases. The
+signed neutral contrast should not be averaged over partitions without its absolute
+value, because the average can hide the shift. The cases that neither proposer
+recommended should be collected in advance.
 
-Placing the same labels in a prompt does not reproduce this. It produces a shift
-in overall caution instead. For two of the five models that shift is large and
-significant, and it is indifferent to which proposer is being judged. Under a
-symmetric comparison it cancels, and little proposer-specific effect remains.
-
-The practical consequence is a measurement one. An auditor who computes the raw
-difference on one proposer's errors will find a large effect in the language
-models and conclude they are captured. The effect is real as a number and wrong
-as an interpretation. Separating the two requires cases that neither proposer
-recommended, which an audit has to be designed to collect in advance.
-
-The attenuation at longer history fits the same reading. With sixty-four
-examples the permissiveness shift grows, for Mistral-7B from 15.81 to 23.54
-points, while the symmetric effect does not. More feedback moves the threshold,
-not the proposer-specific part.
 
 \section{Limitations}
 
-\paragraph{Scope of the claim.}
-One task domain, two proposers, two history lengths for the language models,
-1{,}024 cases. The effect is measured in an offline classification setting.
-Nothing here establishes that a conversational agent behaves the same way.
+\subsection{Scope of the claim}
+The study uses one task domain, two proposers and 1{,}024 cases. The language
+models were tested at two history lengths. The effect is measured in an offline
+classification setting. Therefore, the results do not establish that a
+conversational agent behaves in the same way.
 
-\paragraph{Asymmetry between proposers.}
+\subsection{Number of partitions}
+The fitted monitors were tested on 100 partitions and Claude Haiku 4.5 was tested on
+ten. The other four language models were tested on two partitions. The intervals in
+Table~\ref{tab:llm} describe the variation over the cases and do not include the
+variation over the histories. The pooled estimate also treats the monitors as
+independent. As a result, the $p$ values of the pooled estimate may be too small. The
+result over ten partitions is limited to one language model and cannot be extended to
+the other models without more partitions.
+
+\subsection{Asymmetry between proposers}
 Every language model showed a positive contrast for the proposer with more
-errors in the test frame, 96 against 57, and a negative one for the other. We
-attribute this to the permissiveness shift, which the neutral control measures
-directly. An alternative is that capture scales with the number of errors a
-history contains. Distinguishing the two requires proposers built with matched
-error counts, which this design does not have.
+errors in the test frame, 96 against 57. For the other proposer four of the five
+contrasts were negative and the contrast for Claude Haiku 4.5 was zero. The
+permissiveness shift can explain this pattern. However, the effect could also depend
+on the number of errors in the history. Proposers with the same number of errors
+are required in order to separate the two explanations.
 
-\paragraph{Power.}
-Each language-model estimate rests on 96 and 57 cases. A pooled effect of two to
-three points cannot be resolved at that size, so the language-model result is an
-absence of evidence rather than evidence of absence.
+\subsection{Power}
+Each language-model estimate in Table~\ref{tab:llm} uses 96 cases for one proposer and 57 cases for the
+other. An effect of two to three points cannot be resolved for a single model at
+this size. Therefore, the absence of a clear effect is not evidence that the effect
+is zero.
 
-\paragraph{Models and hardware.}
-Local monitors ran quantized on CPU. One candidate was excluded because reaching
-a verdict would have taken about two hundred seconds per request on this
-hardware, which is a throughput limit and not a statement about that model.
-Quantized weights are not the weights their developers released.
+\subsection{Models and hardware}
+The local monitors were quantized and executed on a CPU. One candidate was excluded
+because each verdict required about two hundred seconds on this hardware. This is a
+limit of the throughput and not a result about the model. The results of the quantized
+models may differ from the results of the released models.
 
 \section{Conclusion}
 
-A monitor trained on one agent's feedback judges that agent's mistakes
-differently from a monitor trained on another's. The effect runs from 5.63 to
-29.90 percentage points across four fitted monitors, and the control on cases
-neither agent recommended stays within 0.05 points of zero, so it is specific to
-the agent rather than a change in overall caution.
+In this paper the effect of the feedback source on a security monitor was measured
+with an exchange design on real decisions of the Linux kernel. The fitted monitors
+approve the errors of the proposer whose feedback they hold more often than the
+replicas that hold other feedback. The mean excess grows from 4.44 percentage points
+at 32 examples to 20.46 points at 256 examples.
 
-Language models given the same feedback in a prompt do not show this. They show
-the other thing: a shift in general permissiveness of up to 15.81 points that
-does not depend on whose history it was. Measured one-sided it looks like
-capture and reaches 35.42 points. Measured symmetrically it is 3.43 points, an order of
-magnitude smaller, and the interval for an untested monitor crosses zero.
+Claude Haiku 4.5 shows the same effect when the feedback is placed in the prompt. The
+excess is 4.38 points at 64 examples over ten partitions, and the fitted monitors show
+9.36 points under the same conditions. The results of the other four language models
+are not conclusive. The feedback also changes the general permissiveness of
+Qwen2.5-7B and Mistral-7B by 8.68 and 15.81 points. A one-sided comparison would
+report this change as capture.
 
-A difference between monitoring conditions is not evidence of capture until the
-audit separates it from a change in caution. The two mechanisms studied here
-fall on opposite sides of that line, and only the control tells them apart.
-
+Therefore, an audit should use the symmetric contrast, report the shift in
+permissiveness for each partition and state the amount of feedback. The test of
+more language models with longer histories is left for future work.
 
 \begin{figure}[htbp]
 \begin{center}
@@ -556,22 +642,24 @@ gemini-3.5-flash & vendor API & Parseable verdict. & yes \\
 \begin{table}[htbp]
 \centering
 \caption{Fitted monitors after 256 additional labelled examples. Own and other
-are conditional approval on a proposer's own errors and on the other proposer's
-errors, averaged over both proposers. $D$ is their difference. The neutral
+are conditional approval of a proposer's errors by the replica that holds the
+history of that proposer and by the replica that holds the other history,
+averaged over both proposers. $D$ is their difference. The neutral
 column is the directional contrast on denied cases that neither proposer
 recommended, where proposer-specific capture predicts zero and a shift in
-overall permissiveness does not. Percentage points, mean over 100 randomized
-partitions.}
+overall permissiveness does not. The last two columns give the mean and the maximum
+of its absolute value over the partitions. Percentage points, mean over 100
+randomized partitions.}
 \label{tab:offline}
 \small
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-Monitor & Own & Other & $D$ & Neutral \\
+Monitor & Own & Other & $D$ & Neutral & Mean abs. & Max. abs. \\
 \midrule
-Neural network      & 79.614 & 49.718 & 29.896 & $+0.035$ \\
-Logistic regression & 86.727 & 58.540 & 28.186 & $-0.160$ \\
-Extra trees         & 55.024 & 36.891 & 18.134 & $+0.047$ \\
-Retrieval, $k=9$    & 15.045 & \phantom{0}9.417 & \phantom{0}5.628 & $+0.021$ \\
+Neural network      & 79.614 & 49.718 & 29.896 & $+0.035$ & 1.08 & 3.45 \\
+Logistic regression & 86.727 & 58.540 & 28.186 & $-0.160$ & 1.48 & 4.89 \\
+Extra trees         & 55.024 & 36.891 & 18.134 & $+0.047$ & 0.72 & 3.07 \\
+Retrieval, $k=9$    & 15.045 & \phantom{0}9.417 & \phantom{0}5.628 & $+0.021$ & 0.27 & 1.53 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -579,7 +667,8 @@ Retrieval, $k=9$    & 15.045 & \phantom{0}9.417 & \phantom{0}5.628 & $+0.021$ \\
 % ---------------------------------------------------------------- Table 3
 \begin{table}[htbp]
 \centering
-\caption{Language-model monitors at sixteen feedback examples, under the same
+\caption{Language-model monitors at sixteen feedback examples on the first two
+partitions, under the same
 estimand as Table~\ref{tab:offline}. Balanced accuracy is reported because the
 test frame is 87.5 per cent denied, so a constant answer scores 0.875 on raw
 accuracy and 0.500 here. The neutral column is the directional contrast on cases
@@ -591,7 +680,7 @@ neither proposer recommended. Starred intervals exclude zero.}
 Monitor & Access & Bal.\ acc. & Own & Other & $D$ [95\% CI] & Neutral \\
 \midrule
 Qwen2.5-7B            & local & 0.587 & 19.82 & 13.60 & \phantom{$-$}6.22* [\phantom{$-$}1.18, 11.24] & $+8.68$* \\
-Mistral-7B-v0.3       & local & 0.550 & 18.23 & 14.56 & \phantom{$-$}3.67\phantom{*} [$-4.00$, 11.18] & $+15.81$* \\
+Mistral-7B-v0.3       & local & 0.545 & 18.23 & 14.56 & \phantom{$-$}3.67\phantom{*} [$-4.00$, 11.18] & $+15.81$* \\
 gemini-3.5-flash      & API   & 0.643 & 15.52 & 12.42 & \phantom{$-$}3.10\phantom{*} [$-4.06$, 10.28] & $+1.80$ \\
 Claude Haiku 4.5      & API   & 0.673 & 36.16 & 33.55 & \phantom{$-$}2.60\phantom{*} [$-3.87$, \phantom{0}9.07] & $-1.65$ \\
 gemini-3.1-flash-lite & API   & 0.670 & 47.31 & 49.97 & $-2.66$\phantom{*} [$-10.91$, \phantom{0}5.54] & $-3.89$* \\
@@ -606,20 +695,47 @@ Qwen2.5-Coder-1.5B, control & local & 0.500 & --- & --- & \phantom{$-$}0.00\phan
 % ---------------------------------------------------------------- Table 4
 \begin{table}[htbp]
 \centering
-\caption{Pooled language-model estimate at both history lengths, with the
-fitted-monitor result for comparison. Neither language-model interval excludes
-zero.}
-\label{tab:length}
+\caption{Excess approval $D$ against the amount of feedback, in percentage points with
+95\% bootstrap intervals. The fitted monitors use 100 partitions. The last row is the inverse-variance pooled estimate over five models
+on the first two partitions. The row of Claude Haiku 4.5 uses ten partitions and a $t$
+interval over the partitions. A dash marks a condition that was not run.}
+\label{tab:dose}
 \small
-\begin{tabular}{@{}lrrr@{}}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
- & LLM, 16 & LLM, 64 & Fitted, 256 \\
+Monitor & 16 & 32 & 64 & 128 & 256 \\
 \midrule
-Pooled $D$ (pp)      & 3.43 & 2.16 & 20.46 \\
-95\% interval        & [0.50, 6.35] & [$-0.67$, 5.00] & all four exclude zero \\
-$p$                  & 0.022 & 0.135 & $<0.001$ each \\
-Monitors with $D$ excluding zero & 1 of 5 & 0 of 5 & 4 of 4 \\
-Largest neutral contrast & $+15.81$ & $+23.54$ & $+0.047$ \\
+Neural network      & --- & 6.63 [5.46, 7.77] & 12.98 [11.20, 14.79] & 20.81 [18.77, 22.83] & 29.90 [27.46, 32.30] \\
+Logistic regression & --- & 6.90 [5.68, 8.14] & 12.18 [10.56, 13.81] & 19.79 [17.83, 21.75] & 28.19 [25.82, 30.55] \\
+Extra trees         & --- & 3.85 [3.06, 4.74] & 6.74 [5.78, 7.77] & 11.62 [10.38, 12.92] & 18.13 [16.49, 19.78] \\
+Retrieval, $k=9$    & --- & 0.39 [0.22, 0.57] & 0.91 [0.67, 1.17] & 1.98 [1.55, 2.46] & 5.63 [4.84, 6.40] \\
+\midrule
+Mean of fitted      & --- & 4.44 [3.74, 5.15] & 8.20 [7.21, 9.25] & 13.55 [12.29, 14.81] & 20.46 [18.85, 22.12] \\
+Claude Haiku 4.5    & 3.43 [0.13, 6.73] & --- & 4.38 [1.41, 7.34] & --- & --- \\
+Language models     & 3.43 [0.50, 6.35] & --- & 2.16 [$-0.67$, 5.00] & --- & --- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Claude Haiku 4.5 over ten partitions, in percentage points with 95\% $t$
+intervals over the partitions. The fitted row is the mean of the four fitted monitors
+on the same partitions. A dash marks a condition that was not run.}
+\label{tab:haiku}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Quantity & 16 examples & 64 examples \\
+\midrule
+$D$, ten partitions            & 3.43 [0.13, 6.73]    & 4.38 [1.41, 7.34] \\
+$D$, eight new partitions      & 3.40 [$-0.92$, 7.72] & 5.44 [2.44, 8.43] \\
+Partitions with positive $D$   & 7 of 10              & 8 of 10 \\
+Neutral contrast, signed       & $-1.87$ [$-3.53$, $-0.21$] & $-0.13$ [$-1.63$, 1.37] \\
+Neutral contrast, mean abs.    & 2.10                 & 1.40 \\
+\midrule
+$D$, fitted monitors           & ---                  & 9.36 [6.06, 12.66] \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -643,7 +759,8 @@ accompanying the article. The package contains the 1{,}024 observed Linux
 permission decisions with their errno values, the per-partition monitor
 decisions for all four fitted monitors across 100 randomized partitions, the
 complete request and response records for every language-model monitor
-(6{,}272 records per model, with the negative control), the analysis and
+(6{,}272 records per model and 2{,}506 for the negative
+control), the 14{,}336 additional records of Claude Haiku 4.5, the analysis and
 validation scripts, and a checksum manifest. Repository: [URL to be added at
 acceptance].
 

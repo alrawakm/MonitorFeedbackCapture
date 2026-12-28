@@ -9,18 +9,26 @@ approval a monitor gives to the errors of the proposer whose history it saw.
 
 ## Result
 
-Four fitted monitors show the effect, between 5.63 and 29.90 percentage points.
-Five language models from four organisations show 3.43 points, an order of
-magnitude smaller, and the prediction interval for an untested monitor includes
-zero.
+The excess approval of the fitted monitors grows with the amount of feedback. The
+mean over four fitted monitors is 4.44 percentage points at 32 examples and 20.46
+points at 256 examples (100 partitions).
 
-The difference is explained by a control. Feedback from one proposer shifts a
-language model's overall willingness to approve, by up to 15.81 points on cases
-neither proposer recommended. The symmetric comparison removes that shift. The
-same control stays within 0.05 points of zero for every fitted monitor, so their
-effect is specific to the proposer rather than a change in general caution.
+Claude Haiku 4.5 receives the feedback in the prompt and shows 4.38 points at 64
+examples over ten partitions, with a 95 per cent interval of 1.41 to 7.34 and
+p = 0.009. The fitted monitors show 9.36 points on the same partitions. The result at
+16 examples (3.43 points) is only suggestive.
 
-A monitor that answers one class constantly scores exactly zero on the measure.
+The other four language models were tested on two partitions, and their results are
+not conclusive. The pooled estimate over five models on these two partitions is 3.43
+points at 16 examples and 2.16 points at 64 examples.
+
+The feedback can also change the general permissiveness of a monitor. This change
+reaches 15.81 points for Mistral-7B on cases that neither proposer recommended. The
+symmetric comparison removes the common part of this change. The signed neutral
+contrast of the fitted monitors averages to about zero over the partitions, so the
+absolute value for each partition is also reported.
+
+A monitor that always gives the same answer scores exactly zero on the measure.
 
 ## Ground truth
 
@@ -39,11 +47,13 @@ permission throughout; no model recommendation was executed.
 
 ## Language-model records
 
-Every request and response is retained, 6,272 per monitor:
+Every request and response is retained, 6,272 per monitor and 2,506 for the
+control. The extension of Claude Haiku 4.5 has 14,336 more:
 
     experiment/llm_arm_7b.jsonl                       Qwen2.5-7B-Instruct
     experiment/llm_arm_mistral.jsonl                  Mistral-7B-Instruct-v0.3
     experiment/llm_arm_haiku.jsonl                    Claude Haiku 4.5
+    experiment/llm_arm_haiku_p2_9.jsonl               Claude Haiku 4.5, partitions 2 to 9
     experiment/llm_arm_g31lite.jsonl                  gemini-3.1-flash-lite
     experiment/llm_arm_g35flash.jsonl                 gemini-3.5-flash
     experiment/llm_arm_qwen1.5b_negative_control.jsonl  degenerate control
@@ -80,6 +90,8 @@ and aborts on a mismatch.
     experiment/llm_symmetric.py    language models under the same estimand
     experiment/symmetric_meta.py   fixed and random effects synthesis
     experiment/confound_test.py    the permissiveness control
+    experiment/dose_and_neutral.py            fitted monitors at each amount of feedback
+    experiment/haiku_partitions_analysis.py   Claude Haiku 4.5 over ten partitions
 
 `experiment/offline_adjusted.py` and `experiment/analyze_llm.py` compute a
 one-sided variant that conditions on a single proposer. It is retained because
@@ -88,10 +100,10 @@ paper, but the symmetric form is the estimand.
 
 ## Monitor selection
 
-Six models were screened against criteria fixed before any full run: a parseable
-verdict within a short token budget, and decisions that vary with the history
-source. Two were rejected on throughput, one on instruction following, one was
-retained as a negative control. The screening is reported in full in the paper.
+Nine models were screened. A model had to return a verdict within a short token
+budget, and its decisions had to change with the history source. Three were rejected:
+one for throughput, one for the response format and one because it did not separate
+the classes. One was kept as a negative control. The paper reports the full screening.
 
 ## Environment
 

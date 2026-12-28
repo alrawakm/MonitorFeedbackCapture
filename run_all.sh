@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
-python reproduction/run.py
+python simulation/reproduction/run.py
 cd experiment
 if [ "${COLLECT:-0}" = 1 ]; then python collect.py >kernel.txt; fi
 python train.py > train.log
