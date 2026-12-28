@@ -150,6 +150,14 @@ The interaction of several models can also change their behavior
 This paper considers one reviewer and one record of feedback.
 
 \subsection{Monitoring agents}
+Learned models are widely used as security monitors. \citet{alrawashdeh2016} used a
+deep belief network with a logistic regression layer for anomaly intrusion detection.
+However, these monitors can also be attacked. \citet{alrawashdeh2020} showed that
+adversarial examples and backdoor attacks reduce the accuracy of anomaly detection
+models, and proposed a pruning method to reduce this loss. In this paper the monitor is
+not attacked directly. The change in its decisions comes from the ordinary feedback of
+one agent.
+
 The agents that use tools increase the risk of data exposure. \citet{zhang2026}
 showed that a tool with a backdoor can be used to leak the data of the user.
 \citet{gilllakhowal2026} proposed deterministic enforcement of the policy at run time.
