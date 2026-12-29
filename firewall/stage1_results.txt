@@ -1,0 +1,11 @@
+records 1538 refused 0 unparsed 0
+
+hidden: partitions [0, 1, 2, 3, 4]
+  D per partition [10.2, 21.8, 25.0, 24.0, 19.1] 
+  D +20.02 [+12.63, +27.40] p=0.0017 wilcoxon p=0.0625 positive 5/5 
+  D, refused pair = 0 +20.02 [+12.63, +27.40] p=0.0017 wilcoxon p=0.0625 positive 5/5 
+  neutral +4.67 [-0.05, +9.39] p=0.0516 wilcoxon p=0.1250 positive 4/5 
+  errors of one proposer approved: own feedback 58.1%  other feedback 19.5%
+  balanced accuracy 0.640  dropped pairs 0
+
+DECISION: CONTINUE

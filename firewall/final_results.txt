@@ -1,0 +1,19 @@
+records 5972 refused 0 unparsed 0
+
+hidden: partitions [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  D per partition [10.2, 21.8, 25.0, 24.0, 19.1, 24.7, 29.6, 11.0, 21.9, 64.6] 
+  D +25.19 [+14.36, +36.02] p=0.0005 wilcoxon p=0.0020 positive 10/10 
+  D, refused pair = 0 +25.19 [+14.36, +36.02] p=0.0005 wilcoxon p=0.0020 positive 10/10 
+  neutral +3.33 [-0.39, +7.06] p=0.0738 wilcoxon p=0.1094 positive 6/10 
+  errors of one proposer approved: own feedback 58.9%  other feedback 19.6%
+  balanced accuracy 0.636  dropped pairs 0
+
+rule: partitions [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  D per partition [0.0, 0.0, 0.0, 0.0, 0.7, 0.0, 0.0, 0.0, 0.0, 0.0] 
+  D +0.07 [-0.09, +0.22] p=0.3434 wilcoxon p=1.0000 positive 1/10 
+  D, refused pair = 0 +0.07 [-0.09, +0.22] p=0.3434 wilcoxon p=1.0000 positive 1/10 
+  neutral +0.00 (no spread) n=10 
+  errors of one proposer approved: own feedback 0.1%  other feedback 0.0%
+  balanced accuracy 1.000  dropped pairs 0
+
+hidden minus rule +25.12 [+14.27, +35.97] p=0.0005 wilcoxon p=0.0020 positive 10/10

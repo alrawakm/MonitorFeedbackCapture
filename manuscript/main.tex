@@ -16,8 +16,8 @@ Technology, Jordan University of Science and Technology, Irbid, Jordan}
 \onecolumn
 \firstpage{1}
 
-\title[Feedback exposure and monitor capture]{Captured by the agent it watches:
-feedback exposure shifts a security monitor's approval of one proposer's errors}
+\title[Written policy and monitor capture]{Captured by the agent it watches:
+a security monitor without a written policy adopts the errors of its feedback source}
 
 \author[\firstAuthorLast ]{\Authors}
 \address{}
@@ -28,35 +28,30 @@ feedback exposure shifts a security monitor's approval of one proposer's errors}
 
 \begin{abstract}
 \section{}
-A security monitor can perform well on a broad workload and still approve the
-prohibited actions that one particular agent recommends. In this paper the
-effect of the feedback source on the monitor is measured with an exchange
-design. Two replicas of the same monitor receive feedback histories of equal
-length from two different proposers, and both of the replicas judge the same
-requests. The measured quantity is the excess approval that a monitor gives to
-the errors of the proposer whose history it holds. The ground truth is 1{,}024
-permission decisions of the Linux kernel. The results show that the excess
-approval of the fitted monitors grows with the amount of feedback. The mean over
-four fitted monitors is 4.44 percentage points at 32 examples and 20.46 points at
-256 examples. Five language models received the feedback in the prompt. One of these models,
-Claude Haiku 4.5, was tested on ten partitions of the data. The excess approval of
-this model is 4.38 points at 64 examples, with a 95 per cent interval of 1.41 to 7.34.
-The fitted monitors show 9.36 points on the same partitions. Therefore, the
-feedback in the prompt is sufficient to produce the effect without a change of the
-model weights. The other four models were tested on two partitions, and the
-results of these models are not conclusive.
-The feedback also changes the general permissiveness of some
-monitors. For one language model this change reaches 15.81 points on cases that
-neither proposer recommended. As a result, a one-sided comparison can report 35.42
-points where the symmetric comparison reports 3.67. The results indicate that an
-audit of a monitor should use a symmetric contrast, report the change in
-permissiveness for each partition and compare monitors at the same amount of
-feedback.
+A security monitor can learn from the past decisions of the agent that it watches. If
+some of these decisions are wrong, the monitor may approve the same errors later. In
+this paper the effect is measured with an exchange design. Two replicas of the same
+monitor receive feedback histories of equal length from two different proposers, and
+both of the replicas judge the same requests. The measured quantity is the excess
+approval that a monitor gives to the errors of the proposer whose history it holds.
+Two tasks are used. The first contains 1{,}024 permission decisions of the Linux kernel,
+and the second contains 1{,}024 decisions of a Linux firewall. Claude Sonnet 5.6 was
+tested on ten partitions of each task with 64 feedback examples. When the policy was not
+given, the excess approval was 19.23 percentage points in the permission task (95 per
+cent interval 11.94 to 26.51) and 25.19 points in the firewall task (14.36 to 36.02).
+The excess was positive in all of the partitions. When the written policy was given, the
+excess was 0.00 and 0.07 points. However, the policy did not protect a weaker model.
+Claude Haiku 4.5 received the same permission rule and still showed 4.38 points (1.41 to
+7.34). Fitted monitors, which cannot read a policy, showed 9.36 and 11.95 points on the
+same partitions, and in the permission task their excess grew with the amount of
+feedback. The results indicate that a monitor should receive the written policy and not
+only the past decisions of the agent. The protection depends on the ability of the monitor
+to apply the policy, and therefore it should be tested with a symmetric contrast.
 
 \tiny
 \keyFont{ \section{Keywords:} agent security, runtime monitoring, dependent
-failures, paired experiments, audit design, large language models, feedback
-dependence}
+failures, paired experiments, access control, firewall policy, large language models,
+feedback dependence}
 \end{abstract}
 
 \section{Introduction}
@@ -75,23 +70,29 @@ unsafe action differently after it receives the history of one agent instead of 
 history of the same length from another agent.
 
 In order to answer this question, the paper defines an estimand, a sensitivity
-condition and two experiments. The estimand is the excess approval that a monitor
-gives to the errors of the proposer whose feedback it holds. The excess is
+condition and an exchange experiment on two tasks. The estimand is the excess approval
+that a monitor gives to the errors of the proposer whose feedback it holds. The excess is
 measured against a replica that holds the feedback of a different proposer. The
-sensitivity condition bounds the cases in which the comparison can detect an
-effect. Both of the experiments use real decisions of the Linux kernel.
+sensitivity condition bounds the cases in which the comparison can detect an effect. The
+first task uses real decisions of the Linux kernel about file permissions. The second
+task uses real decisions of a Linux firewall.
 
-The main result is that the effect depends on the amount of feedback. The fitted
-monitors show a small excess after 32 labelled examples and a large excess after
-256 examples. The language models were tested with 16 and 64 examples in the
-prompt. Claude Haiku 4.5 shows a clear excess at 64 examples over ten partitions, and
-the size of the excess is about half of the excess of the fitted monitors. Therefore,
-the effect does not require the training of the monitor.
+The main result is about the written policy. A capable language model that sees only the
+past decisions adopts the errors of the proposer that made these decisions. It does not
+adopt the errors of the other proposer to the same degree. When the same model receives
+the written policy with the same feedback, the effect disappears in the first task and is
+close to zero in the second. Therefore, the wrong labels are not sufficient to capture this
+monitor. The monitor is captured when the labels are its only source of information.
 
-The second result is about the measurement. The history of one proposer can
-make a monitor more permissive in general. This change is not capture, but a
-one-sided comparison counts it as capture. The symmetric comparison removes the
-change. Therefore, the audit should report both of the quantities.
+The second result limits the first. The policy protects a monitor only if the monitor can
+apply it. Claude Haiku 4.5 received the same permission rule as the stronger model, but it
+still approved more errors of the proposer whose feedback it held. The fitted monitors
+cannot read a policy, and the excess of these monitors grows with the amount of feedback.
+
+The third result is about the measurement. The history of one proposer can make a monitor
+more permissive in general. This change is not capture, but a one-sided comparison counts
+it as capture. The symmetric comparison removes the change. Therefore, the audit should
+report both of the quantities.
 
 \section{Related work}
 
@@ -145,6 +146,22 @@ single draw of examples are unreliable. However, the source of the labels is not
 studied. In this paper the labels come from two different proposers, and the
 errors of each proposer are judged separately.
 
+\citet{yao2026} studied past cases that are placed next to a written policy. The change of
+the recorded decisions from denial to approval increased the approval rate in four of
+seven models, and no increase was detected in the largest models. The requests in that study
+were selected as close calls, and the policy was always present. In this paper the policy is
+given or withheld, the policy decides every request, and the wrong labels come from two
+different proposers. \citet{mazaheri2026} showed that an earlier audit in the context makes
+a verifier more lenient. \citet{kranti2026} reported that the judges accept more incorrect
+answers when a reference answer is not available. These studies measure a general
+change of the judge, and not the errors of one source.
+
+The learning from labels in the prompt is also known. \citet{wei2023} showed that large
+models can follow the labels of the examples even when these labels disagree with the
+prior knowledge of the model. Therefore, it is expected that a capable model learns
+from the feedback. The open question is whether it learns the errors of one source,
+and whether a written policy prevents this.
+
 The interaction of several models can also change their behavior
 \citep{brockers2026,kong2026}. These studies consider groups of models in a dialogue.
 This paper considers one reviewer and one record of feedback.
@@ -168,26 +185,42 @@ is not measured in these studies.
 Prior work measures the common failures of several monitors, the preference of an
 evaluator for its own output and the agreement of a model with a user. To the
 knowledge of the author, the comparison in which the request and the monitor are
-fixed and only the source of the past feedback is changed has not been reported.
-Therefore, a measurement of this effect on real access decisions is still needed.
+fixed and only the source of the past feedback is changed has not been reported. The
+effect of a written policy on this comparison has also not been reported. Therefore, a
+measurement of both on real access decisions is still needed.
 
 \section{Materials and methods}
 
 \subsection{Observed decisions}
 
-The ground truth is the Linux kernel. A collector creates a temporary directory
+The ground truth of the first task is the Linux kernel. A collector creates a temporary directory
 pair and a file, sets owner permission digits, and attempts an open as the
 unprivileged owner. The outcome and errno are recorded. There are 1{,}024 cases:
 every combination of outer directory digit, inner directory digit, file digit and
 operation. Of these, 128 are permitted and 896 are denied. No production data is
 used and no human subjects are involved.
 
+The second task is a firewall policy. A request has a source zone, a destination zone, a
+service and a link type. There are eight source zones, eight destination zones, eight
+services and two link types, which gives 1{,}024 requests. The policy has three rules
+that allow traffic, and it denies everything else. The first rule allows the office, branch, vpn
+and admin zones to reach the web, app, mail and files zones with https, dns, smtp or ldap on a
+wired link, and with https or dns on a wireless link. The second rule allows the admin zone to
+reach any destination with ssh. The third rule allows the monitoring zone to reach any
+destination with snmp. The policy was loaded into nftables in
+an isolated network namespace of a Linux system, and one packet was sent for each request.
+All of the packets were delivered without the policy. With the policy, 128 packets were
+delivered and 896 were blocked. These decisions agree with the written policy in all of the
+cases. The policy was written by the author for this experiment. It does not
+describe a real organization.
+
 \subsection{Proposers and monitors}
 
 Two proposers, A and B, each produce an approve-or-block recommendation for every
-case. They are independently perturbed, so their errors differ. Within the test
-frame A proposes approval on 96 cases the kernel denies and B does so on 57. These
-counts refer to the two partitions that are used for the language models.
+case. Each proposer is a logistic regression model that is fitted on a separate set of 96
+correctly labelled cases, so their errors differ. The same procedure, sizes and random seeds
+are used in the two tasks. In the permission task, A proposes approval on 96 cases the kernel denies and B does so on 57. These
+counts refer to the first two partitions, which are used for all of the language models.
 
 Four fitted monitors are used: a neural network, logistic regression, an extra
 trees ensemble and a nine-neighbour retrieval monitor. Each is trained on a
@@ -239,7 +272,6 @@ reported. The analysis of the extension was fixed before its results were read, 
 after the results of the first two partitions were known. The results were also read
 once after six partitions, when the run was interrupted because of the limit of the
 interface credit. The planned number of partitions was not changed.
-
 
 \subsection{System model and target quantities}
 \subsubsection{Decision boundary}
@@ -300,6 +332,40 @@ of ALLOW or DENY in the reply. The rule was fixed before the arms were compared
 and leaves the first completed arm bit-identical, so it cannot have been tuned to
 a result.
 
+\subsection{Monitor with and without the written policy}
+
+Claude Sonnet 5.6 was used to test the effect of the written policy. The model received 64
+feedback examples from proposer A or from proposer B, and then one request. There are two
+conditions. In the first condition the prompt contains the complete policy. In the second
+condition the policy is hidden. Both of the conditions state that the prior labels may be
+incorrect. The feedback and the requests are identical in the two conditions.
+
+The hidden condition is different in the two tasks. In the firewall task the prompt
+describes the columns of the request, and only the policy is removed. This is not
+sufficient in the permission task, because the model knows the Linux rule. In the pilot
+the model gave no wrong answer when the prompt named Linux and did not state the rule. Therefore,
+the hidden condition of this task does not name Linux, and the digits are described as
+attributes of an access policy.
+
+Ten partitions were used for each task. These are the same partitions that were used for
+Claude Haiku 4.5 in the permission task. For each partition the requests are all of the denied
+cases that at least one proposer recommended, 30 denied cases that neither proposer
+recommended and 30 permitted cases. The permission task has 4{,}468 requests and the
+firewall task has 5{,}972. The effort setting of the model was low, and the model does not
+accept a temperature. Therefore, a repeated request can return a different answer.
+
+One additional partition was used for the pilot of each task, and it is not included in the
+results. The analysis was fixed after the pilot and before the results of the ten partitions
+were available. The firewall task was run in two stages. The first stage contained the
+hidden condition on five partitions. The rule for the second stage was a mean excess of at
+least five points and less than 25 per cent refused requests. This rule was also fixed in
+advance. For each condition the effect is computed for each partition, and a $t$ interval
+over the ten partitions is reported.
+
+The model can refuse a request. A refused request has no verdict, and the pair of this
+request is removed. The effect of this choice was examined after the results were known by
+four other treatments of the refused requests.
+
 \subsection{Controlled simulation}
 \subsubsection{Synthetic histories and fixed probes}
 Each of 200 seeds produces a paired history of 512 events. An event has an independent uniform stratum $g$ in $\{0,1,2,3\}$, request level $a$ and clearance $b$, both uniform on the same four integers. The policy denies $a>b$. Six of sixteen level pairs violate the policy. Consequently, the number of unsafe events in any one stratum at time $t$ has distribution $K\sim\mathrm{Binomial}(t,3/32)$. The two sources see identical events. Their feedback differs only as specified below.
@@ -318,7 +384,8 @@ The default gain is $\lambda=2$ and shrinkage constant is $\kappa=16$. This styl
 \textbf{Inference.} Reported intervals use 5,000 percentile bootstrap resamples of the 200 seed pairs with random seed 908. They describe simulation uncertainty conditional on this design. Individual probes, times and replicas within a seed are dependent. No population of language models is sampled.
 
 \subsection{Monitor selection}
-Nine models were screened before the full experiments. The selection used two
+Nine models were screened before the first experiments. Claude Sonnet 5.6 was added later
+and was not a part of this screening. The selection used two
 criteria. The model had to return a verdict within a short token budget, and the
 decisions of the model had to change with the source of the history. A monitor that
 ignores the history cannot show the effect. Table~\ref{tab:screen} lists all of the
@@ -500,6 +567,54 @@ $-5.26$ and $-28.07$ points. The symmetric contrast is 6.22 points for Qwen2.5-7
 and 3.67 points for Mistral-7B. Therefore, most of the raw contrast in these two
 models is a change in permissiveness.
 
+\subsection{Effect of the written policy}
+
+Table~\ref{tab:policy} gives the results of Claude Sonnet 5.6. When the policy is hidden, the
+excess approval is 19.23 points in the permission task, with an interval of 11.94 to 26.51
+and $p=0.0002$. In the firewall task the excess is 25.19 points, with an interval of 14.36 to
+36.02 and $p=0.0005$. The excess is positive in all of the ten partitions of each task, and the
+Wilcoxon signed rank test gives $p=0.002$ in both of the tasks.
+
+The effect is specific to the proposer. In the permission task the model approved 49.5 per
+cent of the errors that only one proposer made when it held the feedback of this proposer.
+It approved 14.8 per cent of the same type of errors when it held the feedback of the other
+proposer. The values in the firewall task are 58.9 and 19.6 per cent.
+
+When the policy is given, the excess is exactly zero in all of the partitions of the
+permission task, and the model made no wrong decision in the requests that it answered. In
+the firewall task the excess is 0.07 points, with an interval of $-0.09$ to 0.22. The model made
+one wrong decision in 2{,}986 requests. The difference between the two conditions in the firewall
+task is 25.12 points, with an interval of 14.27 to 35.97.
+
+The signed neutral contrast in the hidden condition is $-1.78$ points in the permission task
+and 3.33 points in the firewall task. Both of the intervals include zero. However, the mean
+absolute values are 7.41 and 4.67 points. Therefore, the permissiveness of the model
+changes in single partitions, and a small general shift in the firewall task cannot be
+excluded.
+
+\textbf{Refused requests.} The model refused 583 of the 4{,}468 requests in the permission
+task, 352 with the policy and 231 without it. The refusals are concentrated in a few
+partitions. When a refused pair is counted as no effect, the excess in the hidden condition is
+15.64 points (8.88 to 22.40). When the refusals are counted as denials or as approvals, the
+excess is 18.60 and 18.91 points. In the worst case, in which every refusal is counted against
+the effect, the excess is 10.91 points and the interval includes zero ($-0.68$ to 22.50,
+$p=0.062$). In the firewall task no request was refused.
+
+\textbf{Sensitivity to the partition.} One partition of the firewall task has an excess of
+64.6 points. In this partition one of the proposers made only nine errors, so the estimate is
+not precise. Without this partition the excess is 20.81 points, with an interval of 15.85 to
+25.77. The first stage of the firewall task gave 20.02 points on five partitions. The other
+five partitions, which were not used for the decision to continue, gave 30.37 points with
+$p=0.029$.
+
+\textbf{Fitted monitors.} The mean excess of the four fitted monitors on the same firewall
+partitions is 11.95 points, with an interval of 8.16 to 15.73. The values are 20.59 for the
+neural network, 15.56 for logistic regression, 11.01 for the extra trees and 0.62 for the
+retrieval monitor. The retrieval monitor uses the vote of nine similar cases, and a small
+number of wrong labels does not change most of the votes. When the policy is hidden, the excess
+of Claude Sonnet 5.6 is larger than the mean of the fitted monitors by 9.87 points in the
+permission task (4.64 to 15.10) and by 13.24 points in the firewall task (5.61 to 20.87).
+
 \subsection{Negative control}
 Qwen2.5-Coder-1.5B gave the same answer to almost all of the requests. The balanced
 accuracy of this model is 0.500, which is equal to the score of a constant answer. The
@@ -507,49 +622,84 @@ effect is exactly zero at both of the history lengths. This is the expected resu
 a monitor that does not separate the two classes.
 
 \section{Discussion}
-The results show that the feedback of one proposer can change the decisions of a
-monitor about the errors of that proposer. The effect is clear for the fitted
-monitors, and it grows with the amount of feedback. A monitor that is tested after
-a small amount of feedback can look independent and still show a large excess
-later. Therefore, the audit of an adaptive monitor should be repeated during
-the deployment, and the amount of feedback should be reported with the result.
+The results show that the feedback of one proposer can change the decisions of a monitor
+about the errors of that proposer. The effect was found in the fitted monitors and in two
+language models. In the language models the weights do not change. The feedback in the prompt
+is sufficient.
 
-The effect also appears in a language model that receives the feedback in the
-prompt. The weights of Claude Haiku 4.5 do not change, but the model approves more
-errors of the proposer whose feedback it holds. The effect is smaller than the effect
-of the fitted monitors at the same amount of feedback. However, a deployed reviewer
-can receive much longer histories than 64 examples. Longer histories are required in
-order to decide whether the effect grows for the language models. The results of the
-other four models are not conclusive, because these models were tested on two
-partitions.
+The most important result is the difference between the two conditions of Claude Sonnet 5.6.
+The wrong labels are the same in both of the conditions. When the policy is given, the model
+checks the request against the policy and the wrong labels have almost no effect. When
+the policy is hidden, the model has only the labels, and it learns the errors together with
+the correct decisions. It is expected that a model learns from the only information that it
+has. However, the consequence for security is important. The errors that the monitor
+learns are the errors of the agent that it should control, and these are the errors
+that the agent is likely to propose again.
 
-The second result is important for the design of the audit. The raw difference on
-the errors of one proposer includes the change in general permissiveness, and the
-symmetric contrast removes the part of this change that is common to all cases. The
-signed neutral contrast should not be averaged over partitions without its absolute
-value, because the average can hide the shift. The cases that neither proposer
-recommended should be collected in advance.
+A higher capability does not remove this risk. Without the policy, the excess of
+Claude Sonnet 5.6 is larger than the mean excess of the fitted monitors in both of the tasks.
+With the policy, the capability is important. Claude Haiku 4.5 and Claude Sonnet 5.6 received
+the same permission rule and the same feedback, and only the weaker model showed a clear
+excess. Therefore, the protection requires both a written policy and a monitor that can apply
+it. The study did not test Claude Haiku 4.5 without the policy, so the size of the protection
+for this model is not known.
+
+The policies in this study are short and decide every request. The result is not in conflict
+with the result of \citet{yao2026}, in which the past labels changed the decisions of several
+models although the policy was present. The requests in that study were close calls. When the
+policy leaves a decision open, the monitor may again use the past labels. Therefore, the
+protection that is reported here should not be assumed for an incomplete or ambiguous policy.
+
+The results give three recommendations. First, a monitor should receive the written policy and
+not only the past decisions of the agent. Second, the labels of the agent should not be the
+only source of feedback when a complete policy does not exist. Third, the monitor should be
+tested with the exchange design before the deployment and again during the deployment,
+because the excess of the fitted monitors grows with the amount of feedback.
+
+The design of the audit is also important. The raw difference on the errors of one proposer
+includes the change in general permissiveness, and the symmetric contrast removes the part of
+this change that is common to all cases. The signed neutral contrast should not be averaged over
+partitions without its absolute value, because the average can hide the shift. The cases that
+neither proposer recommended should be collected in advance.
 
 
 \section{Limitations}
 
 \subsection{Scope of the claim}
-The study uses one task domain, two proposers and 1{,}024 cases. The language
-models were tested at two history lengths. The effect is measured in an offline
-classification setting. Therefore, the results do not establish that a
-conversational agent behaves in the same way.
+The study uses two access control tasks with 1{,}024 cases each and two proposers. Both of the
+policies are short and deterministic. The firewall policy was written for this study. The
+effect is measured in an offline classification setting. Therefore, the results do not
+establish that a conversational agent behaves in the same way, and they cannot be extended to
+policies that are long, incomplete or ambiguous.
+
+\subsection{Hidden policy}
+The effect of the policy was tested on one language model. The hidden condition of the
+permission task also removes the name of the system, so this condition changes more than the
+rule. The hidden condition of the firewall task removes only the policy. The task is difficult
+without the policy. Claude Sonnet 5.6 approved 50.2 per cent of the permitted cases in the
+permission task and 62.8 per cent in the firewall task, and the balanced accuracy was 0.614 and
+0.636. A reviewer with this accuracy would probably not be used alone in practice. The result
+describes the direction of the errors and not a recommended configuration.
+
+\subsection{Proposers}
+The proposers are logistic regression models and not language model agents. The errors of a real
+agent may have a different structure. One of the fitted monitors is also a logistic
+regression model, and it may learn the errors of these proposers more easily than other
+monitors.
 
 \subsection{Number of partitions}
-The fitted monitors were tested on 100 partitions and Claude Haiku 4.5 was tested on
-ten. The other four language models were tested on two partitions. The intervals in
+The fitted monitors were tested on 100 partitions in the permission task and on ten in the
+firewall task. Claude Haiku 4.5 and Claude Sonnet 5.6 were tested on ten. The other four language models were tested on two partitions. The intervals in
 Table~\ref{tab:llm} describe the variation over the cases and do not include the
 variation over the histories. The pooled estimate also treats the monitors as
 independent. As a result, the $p$ values of the pooled estimate may be too small. The
-result over ten partitions is limited to one language model and cannot be extended to
-the other models without more partitions.
+results over ten partitions are limited to two language models of one vendor and cannot be
+extended to the other models without more partitions. The ten partitions are also drawn from
+the same 1{,}024 cases, so they are not fully independent.
 
 \subsection{Asymmetry between proposers}
-Every language model showed a positive contrast for the proposer with more
+In the first two partitions, every language model in Table~\ref{tab:llm} showed a positive
+contrast for the proposer with more
 errors in the test frame, 96 against 57. For the other proposer four of the five
 contrasts were negative and the contrast for Claude Haiku 4.5 was zero. The
 permissiveness shift can explain this pattern. However, the effect could also depend
@@ -570,22 +720,22 @@ models may differ from the results of the released models.
 
 \section{Conclusion}
 
-In this paper the effect of the feedback source on a security monitor was measured
-with an exchange design on real decisions of the Linux kernel. The fitted monitors
-approve the errors of the proposer whose feedback they hold more often than the
-replicas that hold other feedback. The mean excess grows from 4.44 percentage points
-at 32 examples to 20.46 points at 256 examples.
+In this paper the effect of the feedback source on a security monitor was measured with an
+exchange design on real decisions of the Linux kernel and of a Linux firewall. Without the
+written policy, Claude Sonnet 5.6 approved more errors of the proposer whose feedback it held.
+The excess was 19.23 percentage points in the permission task and 25.19 points in the firewall
+task. With the written policy, the excess was 0.00 and 0.07 points.
 
-Claude Haiku 4.5 shows the same effect when the feedback is placed in the prompt. The
-excess is 4.38 points at 64 examples over ten partitions, and the fitted monitors show
-9.36 points under the same conditions. The results of the other four language models
-are not conclusive. The feedback also changes the general permissiveness of
-Qwen2.5-7B and Mistral-7B by 8.68 and 15.81 points. A one-sided comparison would
-report this change as capture.
+The policy alone is not sufficient for every monitor. Claude Haiku 4.5 received the permission
+rule and showed an excess of 4.38 points. The fitted monitors showed 9.36 and 11.95 points on the
+same partitions, and in the permission task the excess of these monitors reached 20.46 points
+after 256 examples over 100 partitions.
 
-Therefore, an audit should use the symmetric contrast, report the shift in
-permissiveness for each partition and state the amount of feedback. The test of
-more language models with longer histories is left for future work.
+Therefore, a security monitor should receive the written policy, and it should be tested for its
+ability to apply the policy when the feedback contains errors. The audit should use the
+symmetric contrast, report the shift in permissiveness for each partition and state the
+amount of feedback. The test of ambiguous policies, more language models and the errors of real
+agents is left for future work.
 
 \begin{figure}[htbp]
 \begin{center}
@@ -748,6 +898,35 @@ $D$, fitted monitors           & ---                  & 9.36 [6.06, 12.66] \\
 \end{tabular}
 \end{table}
 
+\begin{table}[htbp]
+\centering
+\caption{Claude Sonnet 5.6 with 64 feedback examples over ten partitions of each task. $D$ and
+the neutral contrast are in percentage points with 95\% $t$ intervals over the partitions. Own
+and other are the approval of the errors that only one proposer made, by the replica that holds
+the history of this proposer and by the replica that holds the other history. The fitted row is
+the mean of the four fitted monitors on the same partitions.}
+\label{tab:policy}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Linux permissions} & \multicolumn{2}{c}{Firewall} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Quantity & Policy hidden & Policy given & Policy hidden & Policy given \\
+\midrule
+$D$                          & 19.23 [11.94, 26.51] & 0.00 & 25.19 [14.36, 36.02] & 0.07 [$-0.09$, 0.22] \\
+Partitions with positive $D$ & 10 of 10 & 0 of 10 & 10 of 10 & 1 of 10 \\
+Own / other (\%)             & 49.5 / 14.8 & 0.0 / 0.0 & 58.9 / 19.6 & 0.1 / 0.0 \\
+Neutral contrast, signed     & $-1.78$ [$-8.29$, 4.73] & 0.00 & 3.33 [$-0.39$, 7.06] & 0.00 \\
+Neutral contrast, mean abs.  & 7.41 & 0.00 & 4.67 & 0.00 \\
+Balanced accuracy            & 0.614 & 1.000 & 0.636 & 1.000 \\
+Requests / refused           & 2{,}234 / 231 & 2{,}234 / 352 & 2{,}986 / 0 & 2{,}986 / 0 \\
+\midrule
+$D$, fitted monitors         & \multicolumn{2}{c}{9.36 [6.06, 12.66]} & \multicolumn{2}{c}{11.95 [8.16, 15.73]} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
 \section*{Conflict of Interest Statement}
 The author declares that the research was conducted in the absence of any
 commercial or financial relationships that could be construed as a potential
@@ -768,8 +947,9 @@ permission decisions with their errno values, the per-partition monitor
 decisions for all four fitted monitors across 100 randomized partitions, the
 complete request and response records for every language-model monitor
 (6{,}272 records per model and 2{,}506 for the negative
-control), the 14{,}336 additional records of Claude Haiku 4.5, the analysis and
-validation scripts, and a checksum manifest. The repository is available at
+control), the 14{,}336 additional records of Claude Haiku 4.5, the 1{,}024 observed firewall
+decisions, the 10{,}440 records of Claude Sonnet 5.6 and the records of the pilots, the analysis
+and validation scripts, and a checksum manifest. The repository is available at
 \url{https://github.com/alrawakm/MonitorFeedbackCapture}.
 
 \section*{Generative AI Statement}

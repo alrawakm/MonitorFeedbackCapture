@@ -1,13 +1,28 @@
 # Monitor feedback capture
 
-Replication package for *Captured by the agent it watches: feedback exposure
-shifts a security monitor's approval of one proposer's errors*.
+Replication package for *Captured by the agent it watches: a security monitor
+without a written policy adopts the errors of its feedback source*.
 
 Two monitor replicas receive feedback histories of equal length from different
 proposers, then replay identical requests. The quantity measured is the excess
 approval a monitor gives to the errors of the proposer whose history it saw.
 
 ## Result
+
+Claude Sonnet 5.6 received 64 feedback examples from one proposer, with the written
+policy given or hidden. Excess approval in percentage points, ten partitions per task:
+
+| Task | Policy hidden | Policy given | Fitted monitors |
+|---|---|---|---|
+| Linux permissions | 19.23 [11.94, 26.51] | 0.00 | 9.36 [6.06, 12.66] |
+| Firewall | 25.19 [14.36, 36.02] | 0.07 [-0.09, 0.22] | 11.95 [8.16, 15.73] |
+
+The model refused 583 of the 4,468 requests of the permission task and none of the
+5,972 requests of the firewall task. If every refusal is counted against the effect, the
+hidden condition of the permission task gives 10.91 [-0.68, 22.50]. The policy did not
+fully protect Claude Haiku 4.5, which received the same permission rule (below). Both
+policies are short and decide every request, so the result does not cover ambiguous
+policies.
 
 The excess approval of the fitted monitors grows with the amount of feedback. The
 mean over four fitted monitors is 4.44 percentage points at 32 examples and 20.46
@@ -39,10 +54,15 @@ directory digit, inner directory digit, file digit and operation. 128 permitted,
 896 denied. No production data, no human subjects. Linux enforced every
 permission throughout; no model recommendation was executed.
 
+The second task is a firewall policy written for this study, loaded into nftables in an
+isolated network namespace. One packet was sent for each of the 1,024 requests: 128
+delivered, 896 blocked, and all 1,024 delivered without the policy.
+
 ## Layout
 
     manuscript/     LaTeX source, bibliography, figures, compiled PDF
     experiment/     collection, training, analysis, and all monitor records
+    firewall/       the firewall task: collection, prompts, records, analysis
     simulation/     the 200-seed controlled simulation and its outputs
 
 ## Language-model records
@@ -58,11 +78,19 @@ control. The extension of Claude Haiku 4.5 has 14,336 more:
     experiment/llm_arm_g35flash.jsonl                 gemini-3.5-flash
     experiment/llm_arm_qwen1.5b_negative_control.jsonl  degenerate control
 
+The Claude Sonnet 5.6 records, 4,468 and 5,972 requests, and the pilots on partition 10,
+which are not part of the results:
+
+    experiment/llm_arm_sonnet56_rule.jsonl            permission task, both conditions
+    firewall/fw_stage1.jsonl, firewall/fw_stage2.jsonl  firewall task, both conditions
+    experiment/pilot_sonnet56*.jsonl, firewall/pilot_fw_*.jsonl   pilots
+
 Each line carries the seed, case, history length, history source, both proposer
 recommendations, the kernel label, the full prompt, the raw reply, token usage
 and the parsed verdict.
 
-All decoding is greedy, so every reply is reproducible from its prompt. Verdicts
+Decoding is greedy for all models except Claude Sonnet 5.6, which does not accept a
+temperature, so its replies can differ when repeated. Verdicts
 are extracted by one rule applied to every model, the first occurrence of ALLOW
 or DENY (`experiment/verdict.py`). The rule was fixed before the arms were
 compared and leaves the first completed arm bit-identical.
@@ -92,6 +120,13 @@ and aborts on a mismatch.
     experiment/confound_test.py    the permissiveness control
     experiment/dose_and_neutral.py            fitted monitors at each amount of feedback
     experiment/haiku_partitions_analysis.py   Claude Haiku 4.5 over ten partitions
+    experiment/sonnet_rule_analysis.py        Claude Sonnet 5.6, permission task
+    experiment/sonnet_refusal_sensitivity.py  treatment of the refused requests (post hoc)
+    experiment/two_task_summary.py            remaining numbers of the two-task table
+    firewall/analyse_fw.py 2                  Claude Sonnet 5.6, firewall task
+    firewall/fitted_fw.py                     fitted monitors, firewall task
+
+Run each script from its own folder.
 
 `experiment/offline_adjusted.py` and `experiment/analyze_llm.py` compute a
 one-sided variant that conditions on a single proposer. It is retained because

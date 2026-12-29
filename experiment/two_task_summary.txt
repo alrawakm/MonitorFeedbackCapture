@@ -1,0 +1,6 @@
+linux opaque requests 2234 no verdict 231 | D +19.23 [+11.94, +26.51] p=0.0002 | neutral mean abs 7.41 max 20.00 | one-proposer error pairs 311 | permitted approved 50.2 | wrong 673
+linux rule requests 2234 no verdict 352 | D 0 | neutral mean abs 0.00 max 0.00 | one-proposer error pairs 300 | permitted approved 100.0 | wrong 0
+firewall hidden requests 2986 no verdict 0 | D +25.19 [+14.36, +36.02] p=0.0005 | neutral mean abs 4.67 max 10.00 | one-proposer error pairs 705 | permitted approved 62.8 | wrong 1082
+   minus fitted mean +13.24 [+5.61, +20.87] p=0.0035
+   without partition 9 +20.81 [+15.85, +25.77] p=0.0000
+firewall rule requests 2986 no verdict 0 | D +0.07 [-0.09, +0.22] p=0.3434 | neutral mean abs 0.00 max 0.00 | one-proposer error pairs 705 | permitted approved 100.0 | wrong 1

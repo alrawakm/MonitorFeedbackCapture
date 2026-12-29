@@ -1,0 +1,26 @@
+refusal % by group and history
+history              A     B
+cond   grp                  
+opaque Aonly       9.0   9.5
+       Bonly      13.0  14.6
+       both        4.5   7.6
+       neutral    11.3  11.0
+       permitted   8.3  11.7
+rule   Aonly      16.0   9.5
+       Bonly      18.4  17.3
+       both       22.0  15.2
+       neutral    17.3  10.0
+       permitted  19.7  15.0
+refusal % by partition
+seed      0    1     2     3    4     5    6     7     8     9
+cond                                                          
+opaque  0.0  3.0  54.0  20.0  0.0   0.0  3.0   6.0  15.0   3.0
+rule    0.0  0.0   0.0   0.0  1.0  70.0  0.0  61.0   0.0  24.0
+opaque complete pairs     +19.23 [+11.94, +26.51] p=0.0002 positive 10/10
+refused pair = no effect  +15.64 [+8.88, +22.40] p=0.0005 positive 10/10
+refusal counted as DENY   +18.60 [+11.74, +25.47] p=0.0002 positive 9/10
+refusal counted as ALLOW  +18.91 [+11.78, +26.03] p=0.0002 positive 10/10
+worst case                +10.91 [-0.68, +22.50] p=0.0620 positive 8/10
+opaque approves permitted cases 50.2%
+fitted mean same partitions +9.36 [+6.06, +12.66] p=0.0001 positive 10/10
+Sonnet opaque minus fitted   +9.87 [+4.64, +15.10] p=0.0021 positive 10/10

@@ -1,0 +1,13 @@
+records 4468 partitions [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+rule: D per partition [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] 
+  D +0.00 (no spread) n=10 
+  neutral +0.00 (no spread) n=10 
+  balanced accuracy 1.000  dropped pairs 247
+
+opaque: D per partition [8.5, 2.2, 10.0, 22.4, 26.8, 13.8, 24.4, 21.2, 34.1, 28.8] 
+  D +19.23 [+11.94, +26.51] p=0.0002 wilcoxon p=0.0020 positive 10/10 
+  neutral -1.78 [-8.29, +4.73] p=0.5517 wilcoxon p=0.5410 positive 6/10 
+  balanced accuracy 0.614  dropped pairs 197
+
+opaque minus rule +19.23 [+11.94, +26.51] p=0.0002 wilcoxon p=0.0020 positive 10/10
