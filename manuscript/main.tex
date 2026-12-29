@@ -100,16 +100,17 @@ report both of the quantities.
 Redundant systems are based on the assumption that the copies fail independently.
 \citet{knight1986} tested this assumption with twenty-seven programs that were
 written independently. The programs failed together more often than the independence
-assumption predicts. \citet{eckhardt1985} explained this result by the difference in
-the difficulty of the inputs. \citet{littlewood1989} extended the model, and
-\citet{nicola1990} modelled the recovery from correlated failures. The effect on the
+assumption predicts. \citet{eckhardt1985} had already given a theoretical model of
+such coincident errors. \citet{littlewood1989} extended this model to versions that are
+developed with different methods, and \citet{nicola1990} modelled the correlated failures and the
+recovery from them. The effect on the
 reliability was measured in a later experiment \citep{eckhardt1991}.
 \citet{goel1985} discussed the assumptions and the limitations of the software
 reliability models.
 
 The same problem appears in the ensembles of classifiers. \citet{kuncheva2003}
 studied the relation between the diversity measures and the accuracy of the ensemble,
-and the relation was weaker than expected. \citet{machida2024} used the diversity to
+and the results raised doubts about the usefulness of these measures. \citet{machida2024} used the diversity to
 model the reliability of two-version machine learning systems. \citet{salako2014}
 studied the conditions under which the diversity in the development reduces the common
 failures.
@@ -163,7 +164,7 @@ from the feedback. The open question is whether it learns the errors of one sour
 and whether a written policy prevents this.
 
 The interaction of several models can also change their behavior
-\citep{brockers2026,kong2026}. These studies consider groups of models in a dialogue.
+\citep{brockers2026,kong2026}. These studies consider groups of models that interact with each other.
 This paper considers one reviewer and one record of feedback.
 
 \subsection{Monitoring agents}
@@ -176,7 +177,7 @@ not attacked directly. The change in its decisions comes from the ordinary feedb
 one agent.
 
 The agents that use tools increase the risk of data exposure. \citet{zhang2026}
-showed that a tool with a backdoor can be used to leak the data of the user.
+showed that an agent with a backdoor can use its tool calls to leak the data of the user.
 \citet{gilllakhowal2026} proposed deterministic enforcement of the policy at run time.
 However, the effect of the feedback of one agent on the later decisions of the monitor
 is not measured in these studies.
